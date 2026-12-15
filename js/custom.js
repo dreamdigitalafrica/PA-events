@@ -36,10 +36,7 @@ $(function () {
         topOffset: -70 // offste (in px) for fixed top navigation
     });
     
-    // Preloader
-    $(window).on("load", function() {
-    $('.preloader').fadeOut("slow");
-    });
+    // Splash lifecycle is handled once in the page bootstrap.
     
     // Navbar scrolling background
     wind.on("scroll", function () {
@@ -48,11 +45,11 @@ $(function () {
             , logo = $(".navbar .logo> img");
         if (bodyScroll > 100) {
             navbar.addClass("nav-scroll");
-            logo.attr('src', 'img/logo-dark.png');
+            /* Keep the same decoded logo; CSS handles the dark variant. */
         }
         else {
             navbar.removeClass("nav-scroll");
-            logo.attr('src', 'img/logo.png');
+            /* No image replacement on scroll. */
         }
     });
     
@@ -328,44 +325,25 @@ $(function () {
         });
     }
     
-    // Animations
+    // Preserve Ewed effects, without hiding initial content or scheduling duplicate reveals.
     var contentWayPoint = function () {
-        var i = 0;
-        $('.animate-box').waypoint(function (direction) {
-            if (direction === 'down' && !$(this.element).hasClass('animated')) {
-                i++;
-                $(this.element).addClass('item-animate');
-                setTimeout(function () {
-                    $('body .animate-box.item-animate').each(function (k) {
-                        var el = $(this);
-                        setTimeout(function () {
-                            var effect = el.data('animate-effect');
-                            if (effect === 'fadeIn') {
-                                el.addClass('fadeIn animated');
-                            }
-                            else if (effect === 'fadeInLeft') {
-                                el.addClass('fadeInLeft animated');
-                            }
-                            else if (effect === 'fadeInRight') {
-                                el.addClass('fadeInRight animated');
-                            }
-                            else {
-                                el.addClass('fadeInUp animated');
-                            }
-                            el.removeClass('item-animate');
-                        }, k * 200, 'easeInOutExpo');
-                    });
-                }, 100);
-            }
-        }, {
-            offset: '85%'
+        var nodes = Array.from(document.querySelectorAll('.animate-box'));
+        if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var obs = new IntersectionObserver(function(entries){
+            entries.forEach(function(entry){
+                if(!entry.isIntersecting)return;
+                var el=entry.target, effect=el.getAttribute('data-animate-effect');
+                if(!/^(fadeIn|fadeInLeft|fadeInRight|fadeInUp)$/.test(effect||''))effect='fadeInUp';
+                el.classList.remove('pa-wait');el.classList.add(effect,'animated');obs.unobserve(el);
+            });
+        },{threshold:0.05,rootMargin:'0px 0px 0px 0px'});
+        nodes.forEach(function(el){
+            if(el.getBoundingClientRect().top<=window.innerHeight)return;
+            el.classList.add('pa-wait');obs.observe(el);
         });
+        window.addEventListener('pageshow',function(e){if(e.persisted)nodes.forEach(function(el){if(el.getBoundingClientRect().top<=window.innerHeight){el.classList.remove('pa-wait');obs.unobserve(el)}})});
     };
-    $(function () {
-        if ($.fn.waypoint && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) contentWayPoint();
-        else $(".animate-box").addClass("animated fadeIn");
-        if (window.Waypoint) { $(window).on("load resize", function(){Waypoint.refreshAll();}); }
-    });
+    contentWayPoint();
     
     // YouTubePopUp
     if ($.fn.YouTubePopUp) $("a.vid").YouTubePopUp();
@@ -381,7 +359,7 @@ $(function () {
     var updateProgress = function () {
         var scroll = $(window).scrollTop();
         var height = $(document).height() - $(window).height();
-        var progress = pathLength - (scroll * pathLength / height);
+        var progress = height > 0 ? pathLength - (scroll * pathLength / height) : pathLength;
         progressPath.style.strokeDashoffset = progress;
     }
     updateProgress();
