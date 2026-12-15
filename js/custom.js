@@ -26,7 +26,7 @@ $(function () {
     var wind = $(window);
     
     // ScrollIt
-    $.scrollIt({
+    if ($.scrollIt) $.scrollIt({
         upKey: 38, // key code to navigate to the next section
         downKey: 40, // key code to navigate to the previous section
         easing: 'swing', // the easing function for animation
@@ -37,7 +37,7 @@ $(function () {
     });
     
     // Preloader
-    $(window).load(function() {
+    $(window).on("load", function() {
     $('.preloader').fadeOut("slow");
     });
     
@@ -362,11 +362,13 @@ $(function () {
         });
     };
     $(function () {
-        contentWayPoint();
+        if ($.fn.waypoint && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) contentWayPoint();
+        else $(".animate-box").addClass("animated fadeIn");
+        if (window.Waypoint) { $(window).on("load resize", function(){Waypoint.refreshAll();}); }
     });
     
     // YouTubePopUp
-    $("a.vid").YouTubePopUp();
+    if ($.fn.YouTubePopUp) $("a.vid").YouTubePopUp();
     
     // Scroll back to top
     var progressPath = document.querySelector('.progress-wrap path');
